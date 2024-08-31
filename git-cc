@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+################################################################################
+#                                                                              #
+#   wrapper for git commit using conventional commits                          #
+#                                                                              #
+#   $Id: git-cc 1.0.1 2024-08-31 13:30:45 martini Exp $                        #
+#                                                                              #
+#   Copyright ©️  2024  Matt Martini <matt@imaginarywave.com>                   #
+#   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
+#                                                                              #
+################################################################################
+
+set -eu -o pipefail
+
+main() {
+
+# check if list of staged files to commit provided
+
+# save screen
+
+# menu of commit types
+
+# ask for optional scope (y/N)
+
+# ask for breaking change (y/N)
+
+# ask for edit (y/N)
+
+# do git commit --edit --file=tmp_file
+
+# restore screen
+
+# show commit command and output
+
+}
+
+main "$@"
+
+# vim:ft=bash
