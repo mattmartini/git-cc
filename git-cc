@@ -10,7 +10,38 @@
 #                                                                              #
 ################################################################################
 
-set -eu -o pipefail
+set -Eeuo pipefail
+
+commit_types=(
+  "feat"
+  "fix"
+  "refactor"
+  "perf"
+  "test"
+  "docs"
+  "style"
+  "build"
+  "ci"
+  "revert"
+  "chore"
+)
+
+commit_desc=(
+  "A new feature"
+  "A bug fix"
+  "A code change that neither fixes a bug nor adds a feature"
+  "A code change that improves performance"
+  "Adding missing tests or correcting existing tests"
+  "Documentation only changes"
+  "Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)"
+  "Changes that affect the build system or external dependencies"
+  "Changes to our CI configuration files and scripts"
+  "Reverts a previous commit"
+  "Other changes that don't modify src or test files"
+)
+
+
+
 
 main() {
 
@@ -31,7 +62,7 @@ main() {
 # restore screen
 
 # show commit command and output
-
+:
 }
 
 main "$@"
