@@ -12,7 +12,12 @@
 
 set -Eeuo pipefail
 
-commit_types=(
+source ${BASH_FUNCTION_DIR}/color_fns.sh
+source ${BASH_FUNCTION_DIR}/term.sh
+source ${BASH_FUNCTION_DIR}/text_fns.sh
+
+
+declare commit_types=(
   "feat"
   "fix"
   "refactor"
@@ -26,7 +31,7 @@ commit_types=(
   "chore"
 )
 
-commit_desc=(
+declare commit_desc=(
   "A new feature"
   "A bug fix"
   "A code change that neither fixes a bug nor adds a feature"
@@ -45,9 +50,22 @@ commit_desc=(
 
 main() {
 
+  local lines=$(get_term_lines)
+  local cols=$(get_cols)
 # check if list of staged files to commit provided
 
 # save screen
+t_save_screen
+
+get_term_size
+
+get_cursor_pos
+
+for opt in "${commit_types[@]}"; do printf "\n"; done
+
+printf "%d\n" $lines
+printf "%d\n" $cols
+#-->### local lastrow=
 
 # menu of commit types
 
@@ -59,10 +77,11 @@ main() {
 
 # do git commit --edit --file=tmp_file
 
+sleep 3
 # restore screen
+t_restore_screen
 
 # show commit command and output
-:
 }
 
 main "$@"
