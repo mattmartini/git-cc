@@ -18,70 +18,101 @@ source ${BASH_FUNCTION_DIR}/text_fns.sh
 
 
 declare commit_types=(
-  "feat"
-  "fix"
-  "refactor"
-  "perf"
-  "test"
-  "docs"
-  "style"
-  "build"
-  "ci"
-  "revert"
-  "chore"
+"feat"
+"fix"
+"refactor"
+"perf"
+"test"
+"docs"
+"style"
+"build"
+"ci"
+"revert"
+"chore"
 )
 
-declare commit_desc=(
-  "A new feature"
-  "A bug fix"
-  "A code change that neither fixes a bug nor adds a feature"
-  "A code change that improves performance"
-  "Adding missing tests or correcting existing tests"
-  "Documentation only changes"
-  "Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)"
-  "Changes that affect the build system or external dependencies"
-  "Changes to our CI configuration files and scripts"
-  "Reverts a previous commit"
-  "Other changes that don't modify src or test files"
+declare commit_descriptions=(
+"A new feature"
+"A bug fix"
+"A code change that neither fixes a bug nor adds a feature"
+"A code change that improves performance"
+"Adding missing tests or correcting existing tests"
+"Documentation only changes"
+"Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)"
+"Changes that affect the build system or external dependencies"
+"Changes to our CI configuration files and scripts"
+"Reverts a previous commit"
+"Other changes that don't modify src or test files"
 )
 
+print_banner() {
+  local banner="Git Conventional Commit:"
+  t_goto $mid_line 0
+  printf "%s" "${Green}${UNDERSCORE}${banner}${NC}"
+}
 
+print_commit_message() {
+  local commit_message="${commit_type}"
+  [[ $commit_scope != '' ]] && commit_message+="(${commit_scope})"
+  [[ $commit_breaks == 1 ]] && commit_message+='!'
+  [[ $commit_type ]] && commit_message+=': '
+  commit_message+="${commit_desc}"
+  t_goto $commit_line 0
+  printf "%s" "${Blue}${commit_message}${NC}"
+}
 
 
 main() {
 
-  local lines=$(get_term_lines)
   local cols=$(get_cols)
-# check if list of staged files to commit provided
+  local lines=$(get_term_lines)
+  local mid_line=$(( lines / 2 ))
+  local commit_line=$(( mid_line + 2 ))
+  local query_line=$(( mid_line + 4 ))
 
-# save screen
-t_save_screen
+  local commit_type=''
+  local commit_scope=''
+  local commit_desc=''
+  local commit_breaks=0
+  local breaking_desc=''
 
-get_term_size
+  # check if list of staged files to commit provided
 
-get_cursor_pos
+  # save screen
+  t_save_screen
 
-for opt in "${commit_types[@]}"; do printf "\n"; done
+  for opt in "${commit_types[@]}"; do printf "\n"; done
 
-printf "%d\n" $lines
-printf "%d\n" $cols
-#-->### local lastrow=
+  print_banner
+  print_commit_message
 
-# menu of commit types
+  #-->### local lastrow=
+sleep 2
+  # menu of commit types
+  commit_type='feat'
+  print_commit_message
+sleep 2
+  # ask for optional scope (y/N)
+  commit_scope='committing'
+  print_commit_message
+sleep 2
+  #ask for commit desc
+  local commit_desc='did stuff and then other stuff'
+  print_commit_message
+sleep 2
+  # ask for breaking change (y/N)
+  commit_breaks=1
+  print_commit_message
 
-# ask for optional scope (y/N)
+  # ask for edit (y/N)
 
-# ask for breaking change (y/N)
+  # do git commit --edit --file=tmp_file
 
-# ask for edit (y/N)
+  sleep 3
+  # restore screen
+  t_restore_screen
 
-# do git commit --edit --file=tmp_file
-
-sleep 3
-# restore screen
-t_restore_screen
-
-# show commit command and output
+  # show commit command and output
 }
 
 main "$@"
