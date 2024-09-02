@@ -12,9 +12,12 @@
 
 set -Eeuo pipefail
 
+#trap SIGWINCH 
+
 source ${BASH_FUNCTION_DIR}/color_fns.sh
 source ${BASH_FUNCTION_DIR}/term.sh
 source ${BASH_FUNCTION_DIR}/text_fns.sh
+source ${BASH_FUNCTION_DIR}/utility_fns.sh
 
 
 declare commit_types=(
@@ -31,6 +34,7 @@ declare commit_types=(
 "chore"
 )
 
+
 declare commit_descriptions=(
 "A new feature"
 "A bug fix"
@@ -45,10 +49,24 @@ declare commit_descriptions=(
 "Other changes that don't modify src or test files"
 )
 
+usage() {
+  cat <<'EOF'
+Usage: git cc <list of staged files to commit | -a>
+
+Conventional Commit wrapper for git commit
+
+Input commit type, scope, description, and breaking indicator.  
+Optionally, edit commit message.
+EOF
+  exit
+}
+
+
 print_banner() {
   local banner="Git Conventional Commit:"
   t_goto $mid_line 0
   printf "%s" "${Green}${UNDERSCORE}${banner}${NC}"
+  # box_message -m "${banner}" --style 'double' --fg_color $Green
 }
 
 print_commit_message() {
@@ -87,19 +105,19 @@ main() {
   print_commit_message
 
   #-->### local lastrow=
-sleep 2
+  sleep 2
   # menu of commit types
   commit_type='feat'
   print_commit_message
-sleep 2
+  sleep 2
   # ask for optional scope (y/N)
   commit_scope='committing'
   print_commit_message
-sleep 2
+  sleep 2
   #ask for commit desc
   local commit_desc='did stuff and then other stuff'
   print_commit_message
-sleep 2
+  sleep 2
   # ask for breaking change (y/N)
   commit_breaks=1
   print_commit_message
