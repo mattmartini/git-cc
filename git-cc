@@ -40,7 +40,7 @@ exit 0
 clean_exit() {
   trap - EXIT
   [[ $tempdir ]] && rm -rf -- "${tempdir}"
-  t_restore_screen
+  # t_restore_screen
   t_cursor_visible
 }
 
@@ -291,13 +291,13 @@ main() {
 
  # perform commit
  if [[ edit_body -eq 1 ]]; then
-   echo "git commit --edit --file=tmp_file ${*}"
+   echo "git commit --edit --file=${tempfile} ${*}"
  else
-   echo "git commit --file=tmp_file ${*}"
+   echo "git commit --file=${tempfile} ${*}"
  fi
 
  echo "still here"
- sleep 3
+ sleep 4
 
 }
 
