@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.11 2024-09-05 11:59:35 martini Exp $                       #
+#   $Id: git-cc 1.0.12 2024-09-05 12:47:34 martini Exp $                       #
 #                                                                              #
 #   Copyright ©️  2024  Matt Martini <matt@imaginarywave.com>                   #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
@@ -60,12 +60,13 @@ error_message() {
   t_clear_to_eol
   printf "%s %s" "${BLACK}${BGred}Error:${NC}" "${Red}${err_msg}${NC}"
   t_restore_cursor_pos
-  (sleep 2 && kill -SIGURG $$)&
+  # (sleep 2 && kill -SIGURG $$)&
+  sleep 2 && kill -SIGURG $$
 }
 
 
 clear_err_msg() {
-  trap - SIGURG
+  # trap - SIGURG
   t_save_cursor_pos
   t_cursor_last
   t_clear_to_eol
@@ -164,7 +165,8 @@ choose_commit_type() {
   "Reverts a previous commit"
   "Other changes that don't modify src or test files"
   );
-  # t_cursor_invisible
+  
+  t_cursor_invisible
 
 #  for opt in "${commit_types[@]}"; do printf "\n"; done
 
@@ -193,6 +195,7 @@ ask_yn() {
   while true
   do
     t_goto $query_line 0
+    t_clear_to_eol
     printf "%s %s? " "${question}" "$defs"
     IFS=$'\037' read -rn1 key 2>/dev/null >&2
     if [[ $key =~ [yY]   ]]; then return 1
@@ -258,6 +261,7 @@ main() {
   print_banner
 
   # menu of commit types
+  choose_commit_type
   commit_type='feat'
   print_commit_message
 
