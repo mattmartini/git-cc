@@ -53,7 +53,7 @@ clean_exit() {
 
 error_exit() {
   trap - SIGINT SIGTERM ERR
-  cleanexit
+  clean_exit
   printf "%s\n" "${Red}Commit Aborted. ${NC}No changes made."
   exit 1
 }
@@ -68,7 +68,7 @@ create_temp_dir() {
 create_temp_file() {
   create_temp_dir
   unset -v tempfile
-  tempfile=$(mktemp -d -p "${tempdir}" -t "commit_message.$$" || { printf "%s\n" "${Red}Error: creating temporary file failed.${NC}" >&2; exit 1; })
+  tempfile=$(mktemp -p "${tempdir}" -t "commit_message.$$" || { printf "%s\n" "${Red}Error: creating temporary file failed.${NC}" >&2; exit 1; })
 }
 
 
@@ -93,7 +93,7 @@ print_banner() {
 }
 
 print_commit_message() {
-  local commit_message="${commit_type}"
+  commit_message="${commit_type}"
   [[ $commit_scope != '' ]] && commit_message+="(${commit_scope})"
   [[ $commit_breaks == 1 ]] && commit_message+='!'
   [[ $commit_type ]] && commit_message+=': '
@@ -208,7 +208,7 @@ ask_question() {
       error_message "Please respond to the question."
     else 
       # printf "%s" "${response}"
-      return
+      break
     fi
   done
 }
@@ -228,6 +228,7 @@ main() {
   local commit_line=$(( mid_line + 2 ))
   local query_line=$(( mid_line + 4 ))
 
+  local commit_message=''
   local commit_type=''
   local commit_scope=''
   local commit_desc=''
@@ -241,57 +242,67 @@ main() {
   t_save_screen
   # t_cursor_invisible
 
-  for opt in "${commit_types[@]}"; do printf "\n"; done
+#  for opt in "${commit_types[@]}"; do printf "\n"; done
 
-  print_banner
-  # menu_input
+print_banner
+# menu_input
 
-  print_commit_message
 
   #-->### local lastrow=
-  sleep 1
+
   # menu of commit types
   commit_type='feat'
   print_commit_message
   sleep 1
-  # tput cup $(( lines - 1 )) 0 
-  # printf "%s" "${BLACK}${BGred}Error:${NC}${Red} This is the error message${NC}"
-  error_message "Bad Things"
 
   # ask for optional scope (y/N)
   ask_question "Scope:"
-  local commit_scope=$response
+  commit_scope=$response
   print_commit_message
   sleep 1
 
   #ask for commit desc
   ask_question "Commit Description:"
-  local commit_desc=$response
+  commit_desc=$response
   print_commit_message
   sleep 1
-  # ask for breaking change (y/N)
-  # BREAKING CHANGE:
 
-  if  ask_yn 'y' 'Breaking change' ; then 
+  # ask for breaking change (y/N)
+
+  if  ask_yn 'n' 'Breaking change' ; then 
     commit_breaks=0
   else 
     commit_breaks=1
+    print_commit_message
+    ask_question "Breaking Change Description:"
+    breaking_desc='BREAKING CHANGE: '
+    breaking_desc+="${response}"
   fi
 
   print_commit_message
 
   # ask for edit (y/N)
+  if  ask_yn 'n' 'Edit Body of commit' ; then 
+    edit_body=0
+  else 
+    edit_body=1
+  fi
 
   # do git commit --edit --file=tmp_file
 
+  printf "%s" "${commit_message}" > $tempfile
+  if [[ commit_breaks -eq 1 ]]; then
+    printf "\n\n%s" "${breaking_desc}" >> $tempfile
+  fi
+
   echo "still here"
-  sleep 2
-
-
+sleep 3
   # restore screen
   t_restore_screen
   t_cursor_visible
+
   # show commit command and output
+  # cat $tempfile
 }
 
 main "$@"
