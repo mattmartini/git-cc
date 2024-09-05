@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.8 2024-09-05 11:37:45 martini Exp $                        #
+#   $Id: git-cc 1.0.11 2024-09-05 11:59:35 martini Exp $                       #
 #                                                                              #
 #   Copyright ©️  2024  Matt Martini <matt@imaginarywave.com>                   #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
@@ -12,9 +12,9 @@
 
 set -Eeuo pipefail
 
+trap clean_exit EXIT
 trap error_exit SIGINT SIGTERM
 trap clear_err_msg SIGURG
-trap clean_exit EXIT
 #trap SIGWINCH
 
 
@@ -40,7 +40,7 @@ exit 0
 clean_exit() {
   trap - EXIT
   [[ $tempdir ]] && rm -rf -- "${tempdir}"
-  # t_restore_screen
+# t_restore_screen
   t_cursor_visible
 }
 
@@ -65,6 +65,7 @@ error_message() {
 
 
 clear_err_msg() {
+  trap - SIGURG
   t_save_cursor_pos
   t_cursor_last
   t_clear_to_eol
@@ -167,6 +168,8 @@ choose_commit_type() {
 
 #  for opt in "${commit_types[@]}"; do printf "\n"; done
 
+  t_cursor_visible
+
 }
 
 
@@ -174,7 +177,7 @@ ask_yn() {
   # ask a y/n question
   local default="$1"
   local question="$2"
-  local key 
+  local key
   local defs
 
   if [[ $default =~ [yY] ]]; then
@@ -194,7 +197,7 @@ ask_yn() {
     IFS=$'\037' read -rn1 key 2>/dev/null >&2
     if [[ $key =~ [yY]   ]]; then return 1
     elif [[ $key =~ [nN] ]]; then return 0
-    elif [[ $key = ''    ]]; then return "$default" 
+    elif [[ $key = ''    ]]; then return "$default"
     else
       error_message "Yes or No response required."
     fi
@@ -205,16 +208,20 @@ ask_yn() {
 ask_question() {
   # ask a question
   local question="$1"
+  local mandatory="${2-1}"
   (( query_line += 1 ))
   while true
   do
     t_goto $query_line 0
     printf "%s? " "${question}"
     IFS=$'\037' read -r response 2>/dev/null >&2
-    if [[ $response = '' ]]; then 
-      error_message "Please respond to the question."
-    else 
-      # printf "%s" "${response}"
+    if [[ $mandatory -eq 1 ]]; then
+      if [[ $response = '' ]]; then
+        error_message "Please respond to the question."
+      else
+        break
+      fi
+    else
       break
     fi
   done
@@ -255,31 +262,31 @@ main() {
   print_commit_message
 
   # ask for optional scope (y/N)
-  ask_question "Scope:"
+  ask_question "Scope:" 0
   commit_scope=$response
   print_commit_message
 
   #ask for commit desc
-  ask_question "Commit Description:"
+  ask_question "Commit Description:" 1
   commit_desc=$response
   print_commit_message
 
   # ask for breaking change (y/N)
-  if  ask_yn 'n' 'Breaking change' ; then 
+  if  ask_yn 'n' 'Breaking change' ; then
     commit_breaks=0
-  else 
+  else
     commit_breaks=1
     print_commit_message
-    ask_question "Breaking Change Description:"
+    ask_question "Breaking Change Description:" 1
     breaking_desc='BREAKING CHANGE: '
     breaking_desc+="${response}"
   fi
   print_commit_message
 
   # ask for edit (y/N)
-  if  ask_yn 'n' 'Edit Body of commit' ; then 
+  if  ask_yn 'n' 'Edit Body of commit' ; then
     edit_body=0
-  else 
+  else
     edit_body=1
   fi
 
