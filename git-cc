@@ -14,6 +14,8 @@ set -Eeuo pipefail
 
 trap error_exit SIGINT SIGTERM
 
+trap clear_err_msg SIGURG
+
 trap clean_exit EXIT
 
 #trap SIGWINCH
@@ -23,11 +25,31 @@ source ${BASH_FUNCTION_DIR}/term.sh
 source ${BASH_FUNCTION_DIR}/text_fns.sh
 source ${BASH_FUNCTION_DIR}/utility_fns.sh
 
+
+clear_err_msg() {
+  t_save_cursor_pos
+  t_cursor_last
+  t_clear_to_eol
+  t_restore_cursor_pos
+}
+
+error_message() {
+  err_msg="$1"
+  t_save_cursor_pos
+  t_cursor_last
+  t_clear_to_eol
+  printf "%s %s" "${BLACK}${BGred}Error:${NC}" "${Red}${err_msg}${NC}"
+  t_restore_cursor_pos
+  (sleep 2 && kill -SIGURG $$)&
+}
+
 clean_exit() {
   trap - EXIT
   [[ $tempdir ]] && rm -rf -- "${tempdir}"
   t_restore_screen
+  t_cursor_visible
 }
+
 
 error_exit() {
   trap - SIGINT SIGTERM ERR
@@ -36,10 +58,12 @@ error_exit() {
   exit 1
 }
 
+
 create_temp_dir() {
   unset -v tempdir
   tempdir=$(mktemp -d -p "${TMPDIR:-/tmp}" -t "//git-cc.$$" || { printf "%s\n" "${Red}Error: creating temporary dir failed.${NC}" >&2; exit 1; })
 }
+
 
 create_temp_file() {
   create_temp_dir
@@ -47,39 +71,6 @@ create_temp_file() {
   tempfile=$(mktemp -d -p "${tempdir}" -t "commit_message.$$" || { printf "%s\n" "${Red}Error: creating temporary file failed.${NC}" >&2; exit 1; })
 }
 
-
-choose_commit_type() {
-
-  declare commit_types=(
-  "feat"
-  "fix"
-  "refactor"
-  "perf"
-  "test"
-  "docs"
-  "style"
-  "build"
-  "ci"
-  "revert"
-  "chore"
-)
-
-
-declare commit_descriptions=(
-"A new feature"
-"A bug fix"
-"A code change that neither fixes a bug nor adds a feature"
-"A code change that improves performance"
-"Adding missing tests or correcting existing tests"
-"Documentation only changes"
-"Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)"
-"Changes that affect the build system or external dependencies"
-"Changes to our CI configuration files and scripts"
-"Reverts a previous commit"
-"Other changes that don't modify src or test files"
-)
-
-}
 
 usage() {
   cat <<'EOF'
@@ -111,25 +102,61 @@ print_commit_message() {
   printf "%s" "${Blue}${commit_message}${NC}"
 }
 
+
+choose_commit_type() {
+
+  declare commit_types=(
+  "feat"
+  "fix"
+  "refactor"
+  "perf"
+  "test"
+  "docs"
+  "style"
+  "build"
+  "ops"
+  "revert"
+  "chore"
+  );
+
+
+  declare commit_descriptions=(
+  "Adds or removes a new feature"
+  "Fixes a bug"
+  "Rewrite/restructure code, however does not change any API behavior"
+  "A code change that improves performance"
+  "Adding missing tests or correcting existing tests"
+  "Documentation only changes"
+  "Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)"
+  "Changes that affect the build system or external dependencies"
+  "Affect operational components like infrastructure, deployment, backup, recovery"
+  "Reverts a previous commit"
+  "Other changes that don't modify src or test files"
+  );
+  # t_cursor_invisible
+
+}
+
 menu_input() {
   # IFS=$'\037' # ascii unit separator
   local key
   IFS=$'\037' read -rsn1 key 2>/dev/null >&2
-  if [[ $key = ''         ]]; then echo enter
+  if [[ $key = ''         ]]; then echo 'enter'
   elif [[ $key = $'\x9'   ]]; then echo 'tab'
-  elif [[ $key = $'\x20'  ]]; then echo space
-  elif [[ $key = 'k'      ]]; then echo up
-  elif [[ $key = 'j'      ]]; then echo down
-  elif [[ $key = 'l'      ]]; then echo right
-  elif [[ $key = 'h'      ]]; then echo left
-  elif [[ $key = 'd'      ]]; then echo disp
+  elif [[ $key = $'\x20'  ]]; then echo 'space'
+  elif [[ $key = 'k'      ]]; then echo 'up'
+  elif [[ $key = 'j'      ]]; then echo 'down'
+  elif [[ $key = 'l'      ]]; then echo 'right'
+  elif [[ $key = 'h'      ]]; then echo 'left'
+  elif [[ $key = 'd'      ]]; then echo 'disp'
   elif [[ $key =~ ^[1-9]$ ]]; then echo "$key"
   elif [[ $key = $'\x1b'  ]]; then
     read -rsn2 key
-    if [[ $key = '[A'  ]]; then echo up
-    elif [[ $key = '[B'  ]]; then echo down
-    elif [[ $key = '[C'  ]]; then echo right
-    elif [[ $key = '[D'  ]]; then echo left
+    if [[ $key = '[A'  ]]; then echo 'up'
+    elif [[ $key = '[B'  ]]; then echo 'down'
+    elif [[ $key = '[C'  ]]; then echo 'right'
+    elif [[ $key = '[D'  ]]; then echo 'left'
+    elif [[ $key = '[Z'  ]]; then echo 'shift-tab'
     fi
   else
     # invalid input, exit without echo
@@ -137,8 +164,63 @@ menu_input() {
   fi
 }
 
+ask_yn() {
+  # ask a y/n question
+  local default="$1"
+  local question="$2"
+  local key 
+  local defs
+
+  if [[ $default =~ [yY] ]]; then
+    default=1
+    defs='[Y/n]'
+  else
+    default=0
+    defs='[y/N]'
+  fi
+
+  (( query_line += 1 ))
+
+  while true
+  do
+    t_goto $query_line 0
+    printf "%s %s? " "${question}" "$defs"
+    IFS=$'\037' read -rn1 key 2>/dev/null >&2
+    if [[ $key =~ [yY]   ]]; then return 1
+    elif [[ $key =~ [nN] ]]; then return 0
+    elif [[ $key = ''    ]]; then return "$default" 
+    else
+      error_message "Yes or No response required."
+    fi
+  done
+}
+
+ask_question() {
+  # ask a question
+  local question="$1"
+  (( query_line += 1 ))
+  while true
+  do
+    t_goto $query_line 0
+    printf "%s? " "${question}"
+    IFS=$'\037' read -r response 2>/dev/null >&2
+    if [[ $response = '' ]]; then 
+      error_message "Please respond to the question."
+    else 
+      # printf "%s" "${response}"
+      return
+    fi
+  done
+}
+
+
 main() {
   create_temp_file
+
+  if [ $# -eq 0 ]; then
+    printf "%s\n" "${Red}Please provide a list of staged files to commit.${NC}"
+    usage
+  fi
 
   local cols=$(get_cols)
   local lines=$(get_term_lines)
@@ -152,16 +234,17 @@ main() {
   local commit_breaks=0
   local breaking_desc=''
 
+  local response
   # check if list of staged files to commit provided
 
   # save screen
   t_save_screen
+  # t_cursor_invisible
 
   for opt in "${commit_types[@]}"; do printf "\n"; done
 
   print_banner
-
-  menu_input
+  # menu_input
 
   print_commit_message
 
@@ -171,29 +254,43 @@ main() {
   commit_type='feat'
   print_commit_message
   sleep 1
+  # tput cup $(( lines - 1 )) 0 
+  # printf "%s" "${BLACK}${BGred}Error:${NC}${Red} This is the error message${NC}"
+  error_message "Bad Things"
+
   # ask for optional scope (y/N)
-  commit_scope='committing'
+  ask_question "Scope:"
+  local commit_scope=$response
   print_commit_message
   sleep 1
+
   #ask for commit desc
-  local commit_desc='did stuff and then other stuff'
+  ask_question "Commit Description:"
+  local commit_desc=$response
   print_commit_message
   sleep 1
   # ask for breaking change (y/N)
-  commit_breaks=1
+  # BREAKING CHANGE:
+
+  if  ask_yn 'y' 'Breaking change' ; then 
+    commit_breaks=0
+  else 
+    commit_breaks=1
+  fi
+
   print_commit_message
 
   # ask for edit (y/N)
 
   # do git commit --edit --file=tmp_file
 
-  sleep 3
-
+  echo "still here"
+  sleep 2
 
 
   # restore screen
   t_restore_screen
-
+  t_cursor_visible
   # show commit command and output
 }
 
