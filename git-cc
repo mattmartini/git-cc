@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.1 2024-08-31 13:30:45 martini Exp $                        #
+#   $Id: git-cc 1.0.8 2024-09-05 11:37:45 martini Exp $                        #
 #                                                                              #
 #   Copyright ©️  2024  Matt Martini <matt@imaginarywave.com>                   #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
@@ -13,12 +13,10 @@
 set -Eeuo pipefail
 
 trap error_exit SIGINT SIGTERM
-
 trap clear_err_msg SIGURG
-
 trap clean_exit EXIT
-
 #trap SIGWINCH
+
 
 source ${BASH_FUNCTION_DIR}/color_fns.sh
 source ${BASH_FUNCTION_DIR}/term.sh
@@ -26,22 +24,18 @@ source ${BASH_FUNCTION_DIR}/text_fns.sh
 source ${BASH_FUNCTION_DIR}/utility_fns.sh
 
 
-clear_err_msg() {
-  t_save_cursor_pos
-  t_cursor_last
-  t_clear_to_eol
-  t_restore_cursor_pos
+usage() {
+  cat <<'EOF'
+Usage: git cc <list of staged files to commit | -a>
+
+Conventional Commit wrapper for git commit
+
+Input commit type, scope, description, and breaking indicator.
+Optionally, edit commit message.
+EOF
+exit 0
 }
 
-error_message() {
-  err_msg="$1"
-  t_save_cursor_pos
-  t_cursor_last
-  t_clear_to_eol
-  printf "%s %s" "${BLACK}${BGred}Error:${NC}" "${Red}${err_msg}${NC}"
-  t_restore_cursor_pos
-  (sleep 2 && kill -SIGURG $$)&
-}
 
 clean_exit() {
   trap - EXIT
@@ -59,6 +53,25 @@ error_exit() {
 }
 
 
+error_message() {
+  err_msg="$1"
+  t_save_cursor_pos
+  t_cursor_last
+  t_clear_to_eol
+  printf "%s %s" "${BLACK}${BGred}Error:${NC}" "${Red}${err_msg}${NC}"
+  t_restore_cursor_pos
+  (sleep 2 && kill -SIGURG $$)&
+}
+
+
+clear_err_msg() {
+  t_save_cursor_pos
+  t_cursor_last
+  t_clear_to_eol
+  t_restore_cursor_pos
+}
+
+
 create_temp_dir() {
   unset -v tempdir
   tempdir=$(mktemp -d -p "${TMPDIR:-/tmp}" -t "//git-cc.$$" || { printf "%s\n" "${Red}Error: creating temporary dir failed.${NC}" >&2; exit 1; })
@@ -72,25 +85,13 @@ create_temp_file() {
 }
 
 
-usage() {
-  cat <<'EOF'
-Usage: git cc <list of staged files to commit | -a>
-
-Conventional Commit wrapper for git commit
-
-Input commit type, scope, description, and breaking indicator.
-Optionally, edit commit message.
-EOF
-exit 0
-}
-
-
 print_banner() {
   local banner="Git Conventional Commit:"
   t_goto $mid_line 0
   printf "%s" "${Green}${UNDERSCORE}${banner}${NC}"
   # box_message -m "${banner}" --style 'double' --fg_color $Green
 }
+
 
 print_commit_message() {
   commit_message="${commit_type}"
@@ -103,7 +104,36 @@ print_commit_message() {
 }
 
 
+menu_input() {
+  # IFS=$'\037' # ascii unit separator
+  local key
+  IFS=$'\037' read -rsn1 key 2>/dev/null >&2
+  if [[ $key = ''         ]]; then echo 'enter'
+  elif [[ $key = $'\x9'   ]]; then echo 'tab'
+  elif [[ $key = $'\x20'  ]]; then echo 'space'
+  elif [[ $key = 'k'      ]]; then echo 'up'
+  elif [[ $key = 'j'      ]]; then echo 'down'
+  elif [[ $key = 'l'      ]]; then echo 'right'
+  elif [[ $key = 'h'      ]]; then echo 'left'
+  elif [[ $key = 'd'      ]]; then echo 'disp'
+  elif [[ $key =~ ^[1-9]$ ]]; then echo "$key"
+  elif [[ $key = $'\x1b'  ]]; then
+    read -rsn2 key
+    if [[ $key = '[A'  ]]; then echo 'up'
+    elif [[ $key = '[B'  ]]; then echo 'down'
+    elif [[ $key = '[C'  ]]; then echo 'right'
+    elif [[ $key = '[D'  ]]; then echo 'left'
+    elif [[ $key = '[Z'  ]]; then echo 'shift-tab'
+    fi
+  else
+    # invalid input, exit without echo
+    return
+  fi
+}
+
 choose_commit_type() {
+
+  t_cursor_invisible
 
   declare commit_types=(
   "feat"
@@ -135,34 +165,10 @@ choose_commit_type() {
   );
   # t_cursor_invisible
 
+#  for opt in "${commit_types[@]}"; do printf "\n"; done
+
 }
 
-menu_input() {
-  # IFS=$'\037' # ascii unit separator
-  local key
-  IFS=$'\037' read -rsn1 key 2>/dev/null >&2
-  if [[ $key = ''         ]]; then echo 'enter'
-  elif [[ $key = $'\x9'   ]]; then echo 'tab'
-  elif [[ $key = $'\x20'  ]]; then echo 'space'
-  elif [[ $key = 'k'      ]]; then echo 'up'
-  elif [[ $key = 'j'      ]]; then echo 'down'
-  elif [[ $key = 'l'      ]]; then echo 'right'
-  elif [[ $key = 'h'      ]]; then echo 'left'
-  elif [[ $key = 'd'      ]]; then echo 'disp'
-  elif [[ $key =~ ^[1-9]$ ]]; then echo "$key"
-  elif [[ $key = $'\x1b'  ]]; then
-    read -rsn2 key
-    if [[ $key = '[A'  ]]; then echo 'up'
-    elif [[ $key = '[B'  ]]; then echo 'down'
-    elif [[ $key = '[C'  ]]; then echo 'right'
-    elif [[ $key = '[D'  ]]; then echo 'left'
-    elif [[ $key = '[Z'  ]]; then echo 'shift-tab'
-    fi
-  else
-    # invalid input, exit without echo
-    return
-  fi
-}
 
 ask_yn() {
   # ask a y/n question
@@ -195,6 +201,7 @@ ask_yn() {
   done
 }
 
+
 ask_question() {
   # ask a question
   local question="$1"
@@ -217,16 +224,20 @@ ask_question() {
 main() {
   create_temp_file
 
+  # check if list of staged files to commit provided
   if [ $# -eq 0 ]; then
     printf "%s\n" "${Red}Please provide a list of staged files to commit.${NC}"
     usage
   fi
 
+  # save screen
+  t_save_screen
+
   local cols=$(get_cols)
   local lines=$(get_term_lines)
   local mid_line=$(( lines / 2 ))
   local commit_line=$(( mid_line + 2 ))
-  local query_line=$(( mid_line + 4 ))
+  local query_line=$(( mid_line + 3 ))
 
   local commit_message=''
   local commit_type=''
@@ -236,39 +247,24 @@ main() {
   local breaking_desc=''
 
   local response
-  # check if list of staged files to commit provided
 
-  # save screen
-  t_save_screen
-  # t_cursor_invisible
-
-#  for opt in "${commit_types[@]}"; do printf "\n"; done
-
-print_banner
-# menu_input
-
-
-  #-->### local lastrow=
+  print_banner
 
   # menu of commit types
   commit_type='feat'
   print_commit_message
-  sleep 1
 
   # ask for optional scope (y/N)
   ask_question "Scope:"
   commit_scope=$response
   print_commit_message
-  sleep 1
 
   #ask for commit desc
   ask_question "Commit Description:"
   commit_desc=$response
   print_commit_message
-  sleep 1
 
   # ask for breaking change (y/N)
-
   if  ask_yn 'n' 'Breaking change' ; then 
     commit_breaks=0
   else 
@@ -278,7 +274,6 @@ print_banner
     breaking_desc='BREAKING CHANGE: '
     breaking_desc+="${response}"
   fi
-
   print_commit_message
 
   # ask for edit (y/N)
@@ -288,21 +283,22 @@ print_banner
     edit_body=1
   fi
 
-  # do git commit --edit --file=tmp_file
-
+  # store commit message in a temp file
   printf "%s" "${commit_message}" > $tempfile
   if [[ commit_breaks -eq 1 ]]; then
     printf "\n\n%s" "${breaking_desc}" >> $tempfile
   fi
 
-  echo "still here"
-sleep 3
-  # restore screen
-  t_restore_screen
-  t_cursor_visible
+ # perform commit
+ if [[ edit_body -eq 1 ]]; then
+   echo "git commit --edit --file=tmp_file ${*}"
+ else
+   echo "git commit --file=tmp_file ${*}"
+ fi
 
-  # show commit command and output
-  # cat $tempfile
+ echo "still here"
+ sleep 3
+
 }
 
 main "$@"
