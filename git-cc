@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.12 2024-09-05 12:47:34 martini Exp $                       #
+#   $Id: git-cc 1.0.13 2024-09-06 10:31:12 martini Exp $                       #
 #                                                                              #
 #   Copyright ©️  2024  Matt Martini <matt@imaginarywave.com>                   #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
@@ -40,7 +40,7 @@ exit 0
 clean_exit() {
   trap - EXIT
   [[ $tempdir ]] && rm -rf -- "${tempdir}"
-# t_restore_screen
+  t_restore_screen
   t_cursor_visible
 }
 
@@ -48,7 +48,7 @@ clean_exit() {
 error_exit() {
   trap - SIGINT SIGTERM ERR
   clean_exit
-  printf "%s\n" "${Red}Commit Aborted. ${NC}No changes made."
+  printf "\n%s\n" "${Red}Commit Aborted. ${NC}No changes made."
   exit 1
 }
 
@@ -60,13 +60,12 @@ error_message() {
   t_clear_to_eol
   printf "%s %s" "${BLACK}${BGred}Error:${NC}" "${Red}${err_msg}${NC}"
   t_restore_cursor_pos
-  # (sleep 2 && kill -SIGURG $$)&
   sleep 2 && kill -SIGURG $$
 }
 
 
 clear_err_msg() {
-  # trap - SIGURG
+  # trap - SIGURG # don't clear trap, allows for more than one error
   t_save_cursor_pos
   t_cursor_last
   t_clear_to_eol
@@ -90,8 +89,7 @@ create_temp_file() {
 print_banner() {
   local banner="Git Conventional Commit:"
   t_goto $mid_line 0
-  printf "%s" "${Green}${UNDERSCORE}${banner}${NC}"
-  # box_message -m "${banner}" --style 'double' --fg_color $Green
+  printf "%s" "${Magenta}${UNDERSCORE}${banner}${NC}"
 }
 
 
@@ -118,7 +116,7 @@ menu_input() {
   elif [[ $key = 'l'      ]]; then echo 'right'
   elif [[ $key = 'h'      ]]; then echo 'left'
   elif [[ $key = 'd'      ]]; then echo 'disp'
-  elif [[ $key =~ ^[1-9]$ ]]; then echo "$key"
+  elif [[ $key =~ ^[0-9]$ ]]; then echo "$key"
   elif [[ $key = $'\x1b'  ]]; then
     read -rsn2 key
     if [[ $key = '[A'  ]]; then echo 'up'
@@ -165,13 +163,67 @@ choose_commit_type() {
   "Reverts a previous commit"
   "Other changes that don't modify src or test files"
   );
-  
+
   t_cursor_invisible
 
-#  for opt in "${commit_types[@]}"; do printf "\n"; done
+  t_goto $query_line 0
+  printf "%s" "${Cyan}Choose the commit type:${NC}"
+  (( query_line += 2 ))
+  t_goto $query_line 0
+  for opt in "${commit_types[@]}"; do printf "\n"; done
+  local firstrow=$query_line
+  local lastrow=$(t_cursor_row)
+  local selected=0
+  local show_desc=0
+  local commit_desc=''
 
+  while true; do
+    local indx=0
+    for option in "${commit_types[@]}"; do
+      t_goto $(( firstrow + indx)) 0
+      t_clear_to_eol
+      if [[ $show_desc -eq 1 ]]; then
+        commit_desc=" - ${commit_descriptions[$indx]}"
+      else
+        commit_desc=''
+      fi
+      if [[ $indx -eq $selected ]]; then
+        printf "%2d. %s%s" "${indx}" "${BLACK}${BGcyan}${option}${NC}" "$commit_desc"
+      else
+        printf "%2d. %s%s" "${indx}" "${option}" "$commit_desc"
+      fi
+      (( indx += 1 ))
+    done
+
+    local input=$(menu_input)
+    case $input in
+      enter|space) break
+        ;;
+      down|tab) (( selected += 1 ));
+        if [[ $selected -ge ${#commit_types[@]} ]]; then selected=0; fi
+        ;;
+      up|shift-tab)   (( selected -= 1 ));
+        if [[ $selected -le 0 ]]; then selected=$(( ${#commit_types[@]} - 1 )); fi
+        ;;
+      disp) show_desc=$(( 1 - show_desc ))
+        ;;
+      [0-9])
+        if [[ $input -le ${#commit_types[@]} ]]; then 
+          selected=$input; 
+          break
+        fi;
+        ;;
+    esac
+
+  done
+
+  t_goto $query_line 0
+  t_clear_to_end_of_screen
+  (( query_line -= 3 ))
   t_cursor_visible
 
+  commit_type=${commit_types[$selected]}
+  return
 }
 
 
@@ -196,7 +248,7 @@ ask_yn() {
   do
     t_goto $query_line 0
     t_clear_to_eol
-    printf "%s %s? " "${question}" "$defs"
+    printf "%s %s? " "${Cyan}${question}${NC}" "$defs"
     IFS=$'\037' read -rn1 key 2>/dev/null >&2
     if [[ $key =~ [yY]   ]]; then return 1
     elif [[ $key =~ [nN] ]]; then return 0
@@ -216,7 +268,8 @@ ask_question() {
   while true
   do
     t_goto $query_line 0
-    printf "%s? " "${question}"
+    t_clear_to_eol
+    printf "%s? " "${Cyan}${question}${NC}"
     IFS=$'\037' read -r response 2>/dev/null >&2
     if [[ $mandatory -eq 1 ]]; then
       if [[ $response = '' ]]; then
@@ -247,7 +300,7 @@ main() {
   local lines=$(get_term_lines)
   local mid_line=$(( lines / 2 ))
   local commit_line=$(( mid_line + 2 ))
-  local query_line=$(( mid_line + 3 ))
+  local query_line=$(( mid_line + 4 ))
 
   local commit_message=''
   local commit_type=''
@@ -262,7 +315,6 @@ main() {
 
   # menu of commit types
   choose_commit_type
-  commit_type='feat'
   print_commit_message
 
   # ask for optional scope (y/N)
@@ -300,15 +352,14 @@ main() {
     printf "\n\n%s" "${breaking_desc}" >> $tempfile
   fi
 
- # perform commit
- if [[ edit_body -eq 1 ]]; then
-   echo "git commit --edit --file=${tempfile} ${*}"
- else
-   echo "git commit --file=${tempfile} ${*}"
- fi
-
- echo "still here"
- sleep 4
+  t_restore_screen
+  echo
+  # perform commit
+  if [[ edit_body -eq 1 ]]; then
+    echo "git commit --edit --file=${tempfile} ${*}"
+  else
+    echo "git commit --file=${tempfile} ${*}"
+  fi
 
 }
 
