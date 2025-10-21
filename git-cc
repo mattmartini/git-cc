@@ -3,9 +3,9 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.15 2024-09-06 10:48:04 martini Exp $                       #
+#   $Id: git-cc 1.0.16 2025-10-21 10:17:33 martini Exp $                       #
 #                                                                              #
-#   Copyright © 2024  Matt Martini <matt@imaginarywave.com>                    #
+#   Copyright © 2024-2025  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
 #                                                                              #
 ################################################################################
@@ -356,9 +356,9 @@ main() {
   echo
   # perform commit
   if [[ edit_body -eq 1 ]]; then
-    git commit --edit --file=${tempfile} ${*}
+    git commit --edit --file=${tempfile} ${@}
   else
-    git commit --file=${tempfile} ${*}
+    git commit --file=${tempfile} ${@}
   fi
 
   t_cursor_last
