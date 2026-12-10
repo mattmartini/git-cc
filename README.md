@@ -3,7 +3,7 @@ git-cc - TUI tool to create git commits following the Conventional
 Commits specification
 
 # VERSION
-Version 1.0.18
+Version 1.0.25
 
 # SYNOPSIS
 
