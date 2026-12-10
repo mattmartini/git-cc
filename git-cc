@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.17 2026-12-10 09:10:52 martini Exp $                       #
+#   $Id: git-cc 1.0.18 2026-12-10 09:34:55 martini Exp $                       #
 #                                                                              #
 #   Copyright © 2024-2026  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
@@ -187,7 +187,7 @@ choose_commit_type() {
   t_cursor_invisible
 
   t_goto $query_line 0
-  printf "%s" "${Cyan}Choose the commit type:${NC}"
+  printf "%s" "${Cyan}Choose the commit type:${Yellow}(↑↓ + ↵  or # to select, d for descriptions)${NC}"
   (( query_line += 2 ))
   t_goto $query_line 0
   for opt in "${commit_types[@]}"; do printf "\n"; done
