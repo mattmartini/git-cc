@@ -34,7 +34,6 @@ Conventional Commit wrapper for git commit
 Input commit type, scope, description, and breaking indicator.
 Optionally, edit commit message.
 EOF
-exit 0
 }
 
 
@@ -133,8 +132,10 @@ menu_input() {
 }
 
 show_help() {
+  usage
   cat <<EOT
-  Commit type help:
+
+Commit type help:
   feat - Adds or removes a new feature
   fix - Fixes a bug
   refactor - Rewrite/restructure code, however does not change any API behavior
@@ -311,6 +312,7 @@ main() {
   if [ $# -eq 0 ]; then
     printf "%s\n" "${Red}Please provide a list of staged files to commit.${NC}"
     usage
+    exit 0
   fi
 
   if [ $1 == '-h' ]; then
@@ -343,7 +345,7 @@ main() {
   print_commit_message
 
   # ask for optional scope (y/N)
-  ask_question "Scope:" 0
+  ask_question "Scope:${Yellow}(optional, ↵  to skip)" 0
   commit_scope=$response
   print_commit_message
 
