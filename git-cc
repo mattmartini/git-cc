@@ -3,12 +3,13 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.16 2025-10-21 10:17:33 martini Exp $                       #
+#   $Id: git-cc 1.0.17 2026-12-10 09:10:52 martini Exp $                       #
 #                                                                              #
-#   Copyright © 2024-2025  Matt Martini <matt@imaginarywave.com>               #
+#   Copyright © 2024-2026  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
 #                                                                              #
 ################################################################################
+# shellcheck disable=SC2154
 
 set -Eeuo pipefail
 
@@ -130,6 +131,25 @@ menu_input() {
     return
   fi
 }
+
+show_help() {
+  cat <<EOT
+  Commit type help:
+  feat - Adds or removes a new feature
+  fix - Fixes a bug
+  refactor - Rewrite/restructure code, however does not change any API behavior
+  perf - A code change that improves performance
+  test - Adding missing tests or correcting existing tests
+  docs - Documentation only changes
+  style - Changes that do not affect the meaning of the code (white-space, formatting, missing semi-colons, etc)
+  build - Changes that affect the build system or external dependencies
+  ops - Affect operational components like infrastructure, deployment, backup, recovery
+  revert - Reverts a previous commit
+  chore - Other changes that don't modify src or test files
+EOT
+exit 0
+}
+
 
 choose_commit_type() {
 
@@ -293,6 +313,11 @@ main() {
     usage
   fi
 
+  if [ $1 == '-h' ]; then
+    printf "%s\n" "${Red}Help for git cc:${NC}"
+    show_help
+  fi
+
   # save screen
   t_save_screen
 
@@ -356,12 +381,13 @@ main() {
   echo
   # perform commit
   if [[ edit_body -eq 1 ]]; then
-    git commit --edit --file=${tempfile} ${@}
+    git commit --edit --file=${tempfile} "${@}"
   else
-    git commit --file=${tempfile} ${@}
+    git commit --file=${tempfile} "${@}"
   fi
 
   t_cursor_last
+  echo
 }
 
 main "$@"
