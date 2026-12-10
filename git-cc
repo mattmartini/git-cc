@@ -3,7 +3,7 @@
 #                                                                              #
 #   wrapper for git commit using conventional commits                          #
 #                                                                              #
-#   $Id: git-cc 1.0.18 2026-12-10 09:34:55 martini Exp $                       #
+#   $Id: git-cc 1.0.25 2026-12-10 18:46:17 martini Exp $                       #
 #                                                                              #
 #   Copyright © 2024-2026  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
