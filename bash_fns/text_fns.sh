@@ -2,9 +2,9 @@
 #                                                                              #
 #   Text functions: center, flush left/right, pad, trim, adorn, box            #
 #                                                                              #
-#   $Id: xxxxxxx text_fns.sh 1.22 2025-07-07 11:39:44 -0400 martini $          #
+#   $Id: text_fns.sh 1.26 2026-11-14 00:07:22 -0400 martini $                  #
 #                                                                              #
-#   Copyright © 2010-2024  Matt Martini <matt@imaginarywave.com>              #
+#   Copyright © 2010-2026  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
 #                                                                              #
 ################################################################################
@@ -547,16 +547,16 @@ welcome_message() {
   greeting+="${BLACK}${USERNAME}${NC}${config[fg_color]}${config[bkg_color]}"
   greeting+=', to the '
   greeting+="${YELLOW}${HWMODEL:-}${NC}${config[fg_color]}${config[bkg_color]}"
-  greeting+="$( if is_silicon;then echo " ${Yellow}(Silicon)${NC}${config[fg_color]}${config[bkg_color]}";fi )"
+  greeting+="$( if is_silicon;then echo " ${Yellow}┃Si┃${NC}${config[fg_color]}${config[bkg_color]}";fi )"
   greeting+=' host '
-  greeting+="${Blue}${HOST}${NC}${config[fg_color]}${config[bkg_color]}"
+  greeting+="${RED}${HOST}${NC}${config[fg_color]}${config[bkg_color]}"
   greeting+="$( if [[ -n "${CONTAINER}" ]];then echo " ${Yellow}(${CONTAINER} container)${NC}${config[fg_color]}${config[bkg_color]}";fi )"
   config[message]=$greeting
   local clean_greeting='Welcome, '
   clean_greeting+="${USERNAME}"
   clean_greeting+=', to the '
   clean_greeting+="${HWMODEL:-}"
-  clean_greeting+="$( if is_silicon;then echo " (Silicon)";fi )"
+  clean_greeting+="$( if is_silicon;then echo " ┃Si┃";fi )"
   clean_greeting+=' host '
   clean_greeting+="${HOST}"
   clean_greeting+="$( if [[ -n "${CONTAINER}" ]];then echo " (${CONTAINER} container)";fi )"
@@ -578,13 +578,26 @@ welcome_message() {
 
   if [ -n "$SSH_CLIENT" ]; then
     local ssh_flag
-    if [ -n "$SSH_AUTH_SOCK" ]; then
-      ssh_flag=': SSH :'
+    local ssh_flag_delm
+    local ssh_flag_color
+    if [ -n "$MOSH" ]; then
+      ssh_flag=' MOSH '
+      ssh_flag_color=${BGgreen}
+    elif [ -n "$OSEWA" ]; then
+      ssh_flag=' OSEWA '
+      ssh_flag_color=${BGmagenta}
     else
-      ssh_flag='- SSH -'
+      ssh_flag=' SSH '
+      ssh_flag_color=${BGblue}
     fi
-    config[length]=${#ssh_flag}
-    config[message]="${BGred}${WHITE}${ssh_flag}${NC}${config[fg_color]}${config[bkg_color]}"
+    if [ -n "$SSH_AUTH_SOCK" ]; then
+      ssh_flag_delm=':'
+    else
+      ssh_flag_delm='-'
+      ssh_flag_color=${BGred}
+    fi
+    config[length]=$((${#ssh_flag} + 2))
+    config[message]="${ssh_flag_color}${WHITE}${ssh_flag_delm}${ssh_flag}${ssh_flag_delm}${NC}${config[fg_color]}${config[bkg_color]}"
     config[fill]='*'
     _box_text
   else

@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [unreleased]
+
+### 📚 Documentation
+
+- *(changelog)* Create CHANGELOG.md with git cliff
+
+### 🚧 Build
+
+- *(cliff)* Fix error in default cliff.toml
+- *(fns)* External dependencies: bash fns
+
 ## [version/1.0.16] - 2025-10-21
 
 ### 🐛 Bug Fixes

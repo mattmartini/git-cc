@@ -3,9 +3,9 @@
 #                                                                              #
 #   library of utility functions                                               #
 #                                                                              #
-#   $Id: utility_fns.sh 1.10 2024-10-19 19:48:15 martini Exp $                 #
+#   $Id: utility_fns.sh 1.12 2026-10-23 07:28:15 martini Exp $                 #
 #                                                                              #
-#   Copyright © 2024  Matt Martini <matt@imaginarywave.com>                   #
+#   Copyright © 2024-2026  Matt Martini <matt@imaginarywave.com>               #
 #   This program is free software: distributed under GNU GPLv3, see LICENSE.   #
 #                                                                              #
 ################################################################################
@@ -97,13 +97,14 @@ watch_and_run() {
 }
 # entr -c - clear
 # entr -x - status filter
+# entr -s 'two commands; one and then the other'
 
 
 watch_and_perl() {
   # watches for changes in cmd file and runs perl cmd
   local cmd="$1"
   shift
-  echo $cmd | entr perl $cmd "$@"
+  echo $cmd | entr -s " echo -e \"\033]1337;ClearScrollback\x07\" ; perl $cmd \"$@\""
 }
 
 
@@ -129,7 +130,7 @@ function spinner() {
   local LC_CTYPE=C
 
   local pid=$1 # Process Id of the previous running command
-  local spin_type=${2:-$((RANDOM % 20))}
+  local spin_type=${2:-$((RANDOM % 14))}
 
   case $spin_type in
   0)
@@ -181,35 +182,35 @@ function spinner() {
     local charwidth=3
     ;;
   12)
-    local spin='░▒▓█▓▒'
-    local charwidth=3
-    ;;
-  13)
-    local spin='☉◎◉●◉'
-    local charwidth=3
-    ;;
-  14)
     local spin='⚬⚭⚮⚯'
     local charwidth=3
     ;;
+  13)
+    local spin='⠋⠙⠚⠞⠖⠦⠴⠲⠳⠓'
+    local charwidth=3
+    ;;
+  14)
+    local spin='░▒▓█▓▒'
+    local charwidth=3
+    ;;
   15)
-    local spin='䷀䷍䷈䷉䷌'
+    local spin='☉◎◉●◉'
     local charwidth=3
     ;;
   16)
-    local spin='䷀䷍䷙䷨䷩䷘䷌'
+    local spin='䷀䷍䷈䷉䷌'
     local charwidth=3
     ;;
   17)
-    local spin='䷀䷍䷈䷉䷌䷉䷈䷍'
+    local spin='䷀䷍䷙䷨䷩䷘䷌'
     local charwidth=3
     ;;
   18)
-    local spin='䷀䷍䷥䷤䷌䷤䷥䷍'
+    local spin='䷀䷍䷈䷉䷌䷉䷈䷍'
     local charwidth=3
     ;;
   19)
-    local spin='⠋⠙⠚⠞⠖⠦⠴⠲⠳⠓'
+    local spin='䷀䷍䷥䷤䷌䷤䷥䷍'
     local charwidth=3
     ;;
   esac
