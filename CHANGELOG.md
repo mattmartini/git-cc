@@ -2,7 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [unreleased]
+## [version/1.0.18] - 2026-12-10
+
+### 🚜 Refactor
+
+- *(utils)* Sync utility fns with upstream repository
+
+### 📚 Documentation
+
+- *(help)* Provide usage instructions
+
+## [version/1.0.17] - 2026-12-10
+
+### 🚀 Features
+
+- *(help)* Add show_help with arg -h
 
 ### 📚 Documentation
 
