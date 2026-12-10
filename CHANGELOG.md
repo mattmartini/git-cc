@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [version/1.0.25] - 2026-12-10
+
+### ⚙️ Miscellaneous Tasks
+
+- *(license)* Add GNU General Public License, Version 3, June 2007
+- *(version)* Bump version patch level
+
+### 🚜 Refactor
+
+- *(help)* Improve help and usage messages
+
+### 📚 Documentation
+
+- *(changelog)* Update changelog
+- *(install)* Instructions for installation of git-cc
+- *(security)* Security Policy for the git-cc distribution
+- *(contributing)* Contribution Guidelines
+- *(readme)* Add README.md describing project
+
+### 🚧 Build
+
+- *(version)* Add VERSION file
+
 ## [version/1.0.18] - 2026-12-10
 
 ### 🚜 Refactor
