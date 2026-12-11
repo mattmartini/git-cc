@@ -9,7 +9,7 @@ Version 1.0.25
 
 This tool helps to write git commits that conform to the [Conventional Commits](https://www.conventionalcommits.org) standard.
 
-Running this program will bring up a tui that will assist you in insuring all
+Running this program will bring up a TUI that will assist you in ensuring all
 of your commits conform to the CC standard.
 
 You will be asked to select from a list of commit types, add an optional scope,
@@ -104,10 +104,6 @@ Then the commit is submitted.
 # INSTALLATION
 
 See INSTALL.md
-
-# HISTORY
-This module was originally developed under the name `MERM::Base`.
-
 
 # LICENSE AND COPYRIGHT
 
